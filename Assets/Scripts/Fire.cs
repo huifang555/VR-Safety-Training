@@ -1,0 +1,65 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+public class Fire : MonoBehaviour
+{
+    public List<string> allowedExtinguisherTypes;
+
+    public float health = 10f;
+
+    public AudioSource audioSource;
+    public AudioClip correctSound;
+
+    private ParticleSystem[] fireParticles;
+
+    private bool hasPlayedCorrectSound = false;
+    private bool hasReported = false;
+
+    void Awake()
+    {
+        fireParticles = GetComponentsInChildren<ParticleSystem>();
+    }
+
+    public void ApplyExtinguish(string extinguisherType, float amount)
+    {
+        if (!allowedExtinguisherTypes.Contains(extinguisherType))
+        {
+            Debug.Log("Wrong extinguisher (ignored): " + extinguisherType);
+            return;
+        }
+
+        if (!hasPlayedCorrectSound && audioSource != null && correctSound != null)
+        {
+            audioSource.PlayOneShot(correctSound);
+            hasPlayedCorrectSound = true;
+        }
+
+        health -= amount;
+
+        if (health <= 0)
+        {
+            Extinguish();
+        }
+    }
+
+    void Extinguish()
+    {
+        foreach (ParticleSystem ps in fireParticles)
+        {
+            ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+        }
+
+        gameObject.SetActive(false);
+    }
+
+    void OnDisable()
+    {
+        if (hasReported) return;
+        hasReported = true;
+
+        if (FireGameManager.Instance != null)
+        {
+            FireGameManager.Instance.FirePutOut();
+        }
+    }
+}
